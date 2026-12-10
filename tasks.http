@@ -1,0 +1,28 @@
+@baseUrl = http://localhost:8080/api/tasks
+
+### List all tasks
+GET {{baseUrl}}
+
+### Get one task by id
+GET {{baseUrl}}/1
+
+### Create a task
+POST {{baseUrl}}
+Content-Type: application/json
+
+{
+  "title": "Learn Meow",
+  "done": false
+}
+
+### Update a task
+PUT {{baseUrl}}/1
+Content-Type: application/json
+
+{
+  "title": "Learn Java",
+  "done": true
+}
+
+### Delete a task
+DELETE {{baseUrl}}/1
