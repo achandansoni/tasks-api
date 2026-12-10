@@ -1,10 +1,12 @@
 package com.example.tasks.controller;
 
+import com.example.tasks.model.PageResponse;
 import com.example.tasks.model.Task;
 import com.example.tasks.model.TaskRequest;
 import com.example.tasks.service.TaskService;
 import jakarta.validation.Valid;
-import java.util.List;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -23,8 +25,11 @@ public class TaskController {
     }
 
     @GetMapping
-    public List<Task> all() {
-        return service.findAll();
+    public PageResponse<Task> all(
+            @RequestParam(required = false) Boolean done,
+            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "10") @Min(1) @Max(100) int size) {
+        return service.findAll(done, page, size);
     }
 
     @GetMapping("/{id}")

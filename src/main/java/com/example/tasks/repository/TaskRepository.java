@@ -17,10 +17,28 @@ public class TaskRepository {
         this.jdbc = jdbc;
     }
 
-    public List<Task> findAll() {
-        return jdbc.sql("SELECT id, title, done FROM tasks ORDER BY id")
+    // The WHERE fragment is one of two fixed strings, never user input, so this is injection-safe.
+    // The values (done, limit, offset) are always bound as parameters.
+    public List<Task> findPage(Boolean done, int limit, int offset) {
+        String where = done == null ? "" : " WHERE done = :done";
+        var query = jdbc.sql("SELECT id, title, done FROM tasks" + where
+                + " ORDER BY title, id LIMIT :limit OFFSET :offset");
+        if (done != null) {
+            query = query.param("done", done);
+        }
+        return query.param("limit", limit)
+                .param("offset", offset)
                 .query(Task.class)
                 .list();
+    }
+
+    public long count(Boolean done) {
+        String where = done == null ? "" : " WHERE done = :done";
+        var query = jdbc.sql("SELECT count(*) FROM tasks" + where);
+        if (done != null) {
+            query = query.param("done", done);
+        }
+        return query.query(Long.class).single();
     }
 
     public Optional<Task> findById(UUID id) {

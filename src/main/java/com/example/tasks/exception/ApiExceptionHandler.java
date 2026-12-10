@@ -12,6 +12,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 @RestControllerAdvice
@@ -29,6 +30,17 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         return build(status, "VALIDATION_FAILED", message);
     }
 
+    // @Min/@Max on query params -> 400 with the parameter name and our message
+    @Override
+    protected ResponseEntity<Object> handleHandlerMethodValidationException(
+            HandlerMethodValidationException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        String message = ex.getParameterValidationResults().stream()
+                .flatMap(r -> r.getResolvableErrors().stream()
+                        .map(e -> r.getMethodParameter().getParameterName() + " " + e.getDefaultMessage()))
+                .collect(Collectors.joining("; "));
+        return build(status, "VALIDATION_FAILED", message);
+    }
+
     // Every other standard Spring MVC error (bad JSON, bad UUID, unknown route, wrong method...)
     @Override
     protected ResponseEntity<Object> handleExceptionInternal(
@@ -38,10 +50,10 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         return build(status, reason.toUpperCase().replace(' ', '_'), reason);
     }
 
-    // Our own domain error -> 404 with our own message
-    @ExceptionHandler(TaskNotFoundException.class)
-    public ResponseEntity<Object> handleTaskNotFound(TaskNotFoundException ex) {
-        return build(HttpStatus.NOT_FOUND, "TASK_NOT_FOUND", ex.getMessage());
+    // Any exception we throw on purpose -> its own status, code and message
+    @ExceptionHandler(ApiException.class)
+    public ResponseEntity<Object> handleApiException(ApiException ex) {
+        return build(ex.getStatus(), ex.getCode(), ex.getMessage());
     }
 
     // Anything unexpected -> 500, details go to the log only

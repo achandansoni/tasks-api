@@ -1,10 +1,11 @@
 package com.example.tasks.exception;
 
 import java.util.UUID;
+import org.springframework.http.HttpStatus;
 
-public class TaskNotFoundException extends RuntimeException {
+public class TaskNotFoundException extends ApiException {
 
     public TaskNotFoundException(UUID id) {
-        super("Task " + id + " not found");
+        super(HttpStatus.NOT_FOUND, "TASK_NOT_FOUND", "Task " + id + " not found");
     }
 }
