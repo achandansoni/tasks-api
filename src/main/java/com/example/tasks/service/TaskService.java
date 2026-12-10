@@ -2,6 +2,7 @@ package com.example.tasks.service;
 
 import com.example.tasks.model.Task;
 import com.example.tasks.model.TaskRequest;
+import com.example.tasks.repository.AuditRepository;
 import com.example.tasks.repository.TaskRepository;
 import java.util.List;
 import java.util.Optional;
@@ -12,10 +13,12 @@ import org.springframework.stereotype.Service;
 public class TaskService {
 
     private final TaskRepository repository;
+    private final AuditRepository auditRepository;
     private final NotificationService notifier;
 
-    public TaskService(TaskRepository repository, NotificationService notifier) {
+    public TaskService(TaskRepository repository, AuditRepository auditRepository, NotificationService notifier) {
         this.repository = repository;
+        this.auditRepository = auditRepository;
         this.notifier = notifier;
     }
 
@@ -29,6 +32,7 @@ public class TaskService {
 
     public Task create(TaskRequest req) {
         var task = repository.insert(req);
+        auditRepository.log(task.id(), "CREATED");
         notifier.taskCreated(task);
         return task;
     }

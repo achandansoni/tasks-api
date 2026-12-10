@@ -43,6 +43,7 @@ public class TaskController {
     public ResponseEntity<Task> update(@PathVariable UUID id, @Valid @RequestBody TaskRequest req) {
         return ResponseEntity.of(service.update(id, req));
     } @DeleteMapping("/{id}")  public ResponseEntity<Void> delete(@PathVariable UUID id) {
+        
         return service.delete(id) ? ResponseEntity.noContent().build() : ResponseEntity.notFound().build();
     }
 }
