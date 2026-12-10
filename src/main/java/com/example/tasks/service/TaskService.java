@@ -1,5 +1,6 @@
 package com.example.tasks.service;
 
+import com.example.tasks.exception.DuplicateTitleException;
 import com.example.tasks.exception.TaskNotFoundException;
 import com.example.tasks.model.PageResponse;
 import com.example.tasks.model.Task;
@@ -7,6 +8,7 @@ import com.example.tasks.model.TaskRequest;
 import com.example.tasks.repository.AuditRepository;
 import com.example.tasks.repository.TaskRepository;
 import java.util.UUID;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -34,14 +36,23 @@ public class TaskService {
 
     @Transactional
     public Task create(TaskRequest req) {
-        var task = repository.insert(req);
+        Task task;
+        try {
+            task = repository.insert(req);
+        } catch (DuplicateKeyException e) {
+            throw new DuplicateTitleException(req.title());
+        }
         auditRepository.log(task.id(), "CREATED");
         notifier.taskCreated(task);
         return task;
     }
 
     public Task update(UUID id, TaskRequest req) {
-        return repository.update(id, req).orElseThrow(() -> new TaskNotFoundException(id));
+        try {
+            return repository.update(id, req).orElseThrow(() -> new TaskNotFoundException(id));
+        } catch (DuplicateKeyException e) {
+            throw new DuplicateTitleException(req.title());
+        }
     }
 
     public void delete(UUID id) {
