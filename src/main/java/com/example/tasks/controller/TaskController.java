@@ -9,7 +9,6 @@ import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -29,8 +28,8 @@ public class TaskController {
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<Task> one(@PathVariable UUID id) {
-        return ResponseEntity.of(service.findById(id));
+    public Task one(@PathVariable UUID id) {
+        return service.findById(id);
     }
 
     @PostMapping
@@ -40,10 +39,13 @@ public class TaskController {
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<Task> update(@PathVariable UUID id, @Valid @RequestBody TaskRequest req) {
-        return ResponseEntity.of(service.update(id, req));
-    } @DeleteMapping("/{id}")  public ResponseEntity<Void> delete(@PathVariable UUID id) {
-        
-        return service.delete(id) ? ResponseEntity.noContent().build() : ResponseEntity.notFound().build();
+    public Task update(@PathVariable UUID id, @Valid @RequestBody TaskRequest req) {
+        return service.update(id, req);
+    }
+
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void delete(@PathVariable UUID id) {
+        service.delete(id);
     }
 }
