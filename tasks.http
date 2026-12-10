@@ -1,10 +1,12 @@
 @baseUrl = http://localhost:8080/api/tasks
+# Paste an id from the "Create a task" response here
+@taskId = 00000000-0000-0000-0000-000000000000
 
 ### List all tasks
 GET {{baseUrl}}
 
 ### Get one task by id
-GET {{baseUrl}}/1
+GET {{baseUrl}}/{{taskId}}
 
 ### Create a task
 POST {{baseUrl}}
@@ -16,7 +18,7 @@ Content-Type: application/json
 }
 
 ### Update a task
-PUT {{baseUrl}}/1
+PUT {{baseUrl}}/{{taskId}}
 Content-Type: application/json
 
 {
@@ -25,4 +27,4 @@ Content-Type: application/json
 }
 
 ### Delete a task
-DELETE {{baseUrl}}/1
+DELETE {{baseUrl}}/{{taskId}}

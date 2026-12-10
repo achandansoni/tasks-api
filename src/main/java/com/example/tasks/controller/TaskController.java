@@ -5,6 +5,7 @@ import com.example.tasks.model.TaskRequest;
 import com.example.tasks.service.TaskService;
 import jakarta.validation.Valid;
 import java.util.List;
+import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -28,7 +29,7 @@ public class TaskController {
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<Task> one(@PathVariable Long id) {
+    public ResponseEntity<Task> one(@PathVariable UUID id) {
         return ResponseEntity.of(service.findById(id));
     }
 
@@ -39,9 +40,9 @@ public class TaskController {
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<Task> update(@PathVariable Long id, @Valid @RequestBody TaskRequest req) {
+    public ResponseEntity<Task> update(@PathVariable UUID id, @Valid @RequestBody TaskRequest req) {
         return ResponseEntity.of(service.update(id, req));
-    } @DeleteMapping("/{id}")  public ResponseEntity<Void> delete(@PathVariable Long id) {
+    } @DeleteMapping("/{id}")  public ResponseEntity<Void> delete(@PathVariable UUID id) {
         return service.delete(id) ? ResponseEntity.noContent().build() : ResponseEntity.notFound().build();
     }
 }
