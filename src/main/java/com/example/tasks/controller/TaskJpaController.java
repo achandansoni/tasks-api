@@ -7,6 +7,7 @@ import com.example.tasks.service.TaskJpaService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
@@ -24,9 +25,18 @@ public class TaskJpaController {
     @GetMapping
     public PageResponse<Task> all(
             @RequestParam(required = false) Boolean done,
+            @RequestParam(required = false) String q,
             @RequestParam(defaultValue = "0") @Min(0) int page,
             @RequestParam(defaultValue = "10") @Min(1) @Max(100) int size) {
-        return service.findAll(done, page, size);
+        return service.findAll(done, q, page, size);
+    }
+
+    @GetMapping("/search")
+    public PageResponse<Task> search(
+            @RequestParam @NotBlank String q,
+            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "10") @Min(1) @Max(100) int size) {
+        return service.search(q.trim(), page, size);
     }
 
     @GetMapping("/{id}")

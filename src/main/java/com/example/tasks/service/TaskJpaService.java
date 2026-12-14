@@ -7,6 +7,7 @@ import com.example.tasks.model.PageResponse;
 import com.example.tasks.model.Task;
 import com.example.tasks.model.TaskRequest;
 import com.example.tasks.repository.TaskJpaRepository;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
@@ -26,11 +27,25 @@ public class TaskJpaService {
     }
 
     @Transactional(readOnly = true)
-    public PageResponse<Task> findAll(Boolean done, int page, int size) {
+    public PageResponse<Task> findAll(Boolean done, String q, int page, int size) {
         Pageable pageable = PageRequest.of(page, size, Sort.by("title", "id"));
-        Page<TaskEntity> result = done == null
-                ? repository.findAll(pageable)
-                : repository.findByDone(done, pageable);
+        // Never pass null to the query: Postgres can't infer the type of a null parameter
+        List<Boolean> dones = done == null ? List.of(true, false) : List.of(done);
+        String pattern = q == null ? "" : escapeLike(q.trim());
+        Page<TaskEntity> result = repository.filter(pattern, dones, pageable);
+        return new PageResponse<>(
+                result.map(TaskJpaService::toDto).getContent(), page, size, result.getTotalElements());
+    }
+
+    // LIKE treats % and _ as wildcards, so user input must have them escaped
+    private static String escapeLike(String s) {
+        return s.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse<Task> search(String q, int page, int size) {
+        Pageable pageable = PageRequest.of(page, size, Sort.by("title", "id"));
+        Page<TaskEntity> result = repository.findByTitleContainingIgnoreCase(q, pageable);
         return new PageResponse<>(
                 result.map(TaskJpaService::toDto).getContent(), page, size, result.getTotalElements());
     }
