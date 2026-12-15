@@ -46,8 +46,9 @@ public class UserService {
         String email = req.email().trim().toLowerCase(Locale.ROOT);
 
         try {
+            var x= repository.saveAndFlush(new UserEntity(req.name().trim(), email));
             // saveAndFlush sends the INSERT now, so a duplicate fails inside this method
-            return toDto(repository.saveAndFlush(new UserEntity(req.name().trim(), email)));
+            return toDto(x);
         } catch (DataIntegrityViolationException e) {
             throw new DuplicateEmailException(email);
         }
