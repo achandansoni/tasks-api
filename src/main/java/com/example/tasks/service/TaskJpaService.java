@@ -1,12 +1,15 @@
 package com.example.tasks.service;
 
 import com.example.tasks.entity.TaskEntity;
+import com.example.tasks.entity.UserEntity;
 import com.example.tasks.exception.DuplicateTitleException;
 import com.example.tasks.exception.TaskNotFoundException;
+import com.example.tasks.exception.UserNotFoundException;
 import com.example.tasks.model.PageResponse;
 import com.example.tasks.model.Task;
 import com.example.tasks.model.TaskRequest;
 import com.example.tasks.repository.TaskJpaRepository;
+import com.example.tasks.repository.UserJpaRepository;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -21,9 +24,11 @@ import org.springframework.transaction.annotation.Transactional;
 public class TaskJpaService {
 
     private final TaskJpaRepository repository;
+    private final UserJpaRepository userRepository;
 
-    public TaskJpaService(TaskJpaRepository repository) {
+    public TaskJpaService(TaskJpaRepository repository, UserJpaRepository userRepository) {
         this.repository = repository;
+        this.userRepository = userRepository;
     }
 
     @Transactional(readOnly = true)
@@ -57,9 +62,10 @@ public class TaskJpaService {
 
     @Transactional
     public Task create(TaskRequest req) {
+        UserEntity user = findUser(req.userId());
         try {
             // saveAndFlush sends the INSERT now, so a duplicate fails inside this method
-            return toDto(repository.saveAndFlush(new TaskEntity(req.title(), req.done())));
+            return toDto(repository.saveAndFlush(new TaskEntity(req.title(), req.done(), user)));
         } catch (DataIntegrityViolationException e) {
             throw new DuplicateTitleException(req.title());
         }
@@ -71,6 +77,7 @@ public class TaskJpaService {
         // No save() call needed: Hibernate sees these changes (dirty checking) and writes an UPDATE
         entity.setTitle(req.title());
         entity.setDone(req.done());
+        entity.setUser(findUser(req.userId()));
         try {
             repository.flush();
         } catch (DataIntegrityViolationException e) {
@@ -88,7 +95,12 @@ public class TaskJpaService {
         return repository.findById(id).orElseThrow(() -> new TaskNotFoundException(id));
     }
 
+    // Turns an unknown owner into a clean 404 instead of a foreign key error
+    private UserEntity findUser(UUID userId) {
+        return userRepository.findById(userId).orElseThrow(() -> new UserNotFoundException(userId));
+    }
+
     private static Task toDto(TaskEntity e) {
-        return new Task(e.getId(), e.getTitle(), e.isDone(), e.getCreatedAt());
+        return new Task(e.getId(), e.getTitle(), e.isDone(), e.getCreatedAt(), e.getUser().getId());
     }
 }

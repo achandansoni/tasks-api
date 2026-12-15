@@ -2,9 +2,12 @@ package com.example.tasks.entity;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.UUID;
@@ -28,12 +31,18 @@ public class TaskEntity {
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
-    // JPA needs a no-arg constructor to create objects when it reads rows
-    protected TaskEntity() {}
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "user_id")
+    private UserEntity user;
 
-    public TaskEntity(String title, boolean done) {
+    // JPA needs a no-arg constructor to create objects when it reads rows
+    protected TaskEntity() {
+    }
+
+    public TaskEntity(String title, boolean done, UserEntity user) {
         this.title = title;
         this.done = done;
+        this.user = user;
     }
 
     public UUID getId() {
@@ -58,5 +67,13 @@ public class TaskEntity {
 
     public Instant getCreatedAt() {
         return createdAt;
+    }
+
+    public UserEntity getUser() {
+        return user;
+    }
+
+    public void setUser(UserEntity user) {
+        this.user = user;
     }
 }

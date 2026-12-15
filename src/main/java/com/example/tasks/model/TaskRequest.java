@@ -1,5 +1,8 @@
 package com.example.tasks.model;
 
-import jakarta.validation.constraints.NotBlank;
+import java.util.UUID;
 
-public record TaskRequest(@NotBlank String title, boolean done) {}
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+
+public record TaskRequest(@NotBlank String title, boolean done, @NotNull UUID userId) {}

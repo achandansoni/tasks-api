@@ -2,11 +2,13 @@ package com.example.tasks.service;
 
 import com.example.tasks.exception.DuplicateTitleException;
 import com.example.tasks.exception.TaskNotFoundException;
+import com.example.tasks.exception.UserNotFoundException;
 import com.example.tasks.model.PageResponse;
 import com.example.tasks.model.Task;
 import com.example.tasks.model.TaskRequest;
 import com.example.tasks.repository.AuditRepository;
 import com.example.tasks.repository.TaskRepository;
+import com.example.tasks.repository.UserJpaRepository;
 import java.util.UUID;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
@@ -16,11 +18,14 @@ import org.springframework.transaction.annotation.Transactional;
 public class TaskService {
 
     private final TaskRepository repository;
+    private final UserJpaRepository userRepository;
     private final AuditRepository auditRepository;
     private final NotificationService notifier;
 
-    public TaskService(TaskRepository repository, AuditRepository auditRepository, NotificationService notifier) {
+    public TaskService(TaskRepository repository, UserJpaRepository userRepository,
+            AuditRepository auditRepository, NotificationService notifier) {
         this.repository = repository;
+        this.userRepository = userRepository;
         this.auditRepository = auditRepository;
         this.notifier = notifier;
     }
@@ -36,6 +41,7 @@ public class TaskService {
 
     @Transactional
     public Task create(TaskRequest req) {
+        requireUser(req.userId());
         Task task;
         try {
             task = repository.insert(req);
@@ -48,10 +54,18 @@ public class TaskService {
     }
 
     public Task update(UUID id, TaskRequest req) {
+        requireUser(req.userId());
         try {
             return repository.update(id, req).orElseThrow(() -> new TaskNotFoundException(id));
         } catch (DuplicateKeyException e) {
             throw new DuplicateTitleException(req.title());
+        }
+    }
+
+    // Turns an unknown owner into a clean 404 instead of a foreign key error
+    private void requireUser(UUID userId) {
+        if (!userRepository.existsById(userId)) {
+            throw new UserNotFoundException(userId);
         }
     }
 

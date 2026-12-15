@@ -14,7 +14,7 @@ import org.springframework.stereotype.Repository;
 public class TaskRepository {
 
     // One column list and one mapper shared by every query, so they can't drift apart.
-    private static final String COLUMNS = "id, title, done, created_at";
+    private static final String COLUMNS = "id, title, done, created_at, user_id";
 
     // Explicit mapping: column name -> record component, no name guessing.
     // timestamptz is read as OffsetDateTime (the portable JDBC type) and converted to Instant.
@@ -22,7 +22,8 @@ public class TaskRepository {
             rs.getObject("id", UUID.class),
             rs.getString("title"),
             rs.getBoolean("done"),
-            rs.getObject("created_at", OffsetDateTime.class).toInstant());
+            rs.getObject("created_at", OffsetDateTime.class).toInstant(),
+            rs.getObject("user_id", UUID.class));
 
     private final JdbcClient jdbc;
 
@@ -62,18 +63,20 @@ public class TaskRepository {
     }
 
     public Task insert(TaskRequest req) {
-        return jdbc.sql("INSERT INTO tasks (title, done) VALUES (:title, :done) RETURNING " + COLUMNS)
+        return jdbc.sql("INSERT INTO tasks (title, done, user_id) VALUES (:title, :done, :userId) RETURNING " + COLUMNS)
                 .param("title", req.title())
                 .param("done", req.done())
+                .param("userId", req.userId())
                 .query(TASK_MAPPER)
                 .single();
     }
 
     public Optional<Task> update(UUID id, TaskRequest req) {
-        return jdbc.sql("UPDATE tasks SET title = :title, done = :done WHERE id = :id RETURNING " + COLUMNS)
+        return jdbc.sql("UPDATE tasks SET title = :title, done = :done, user_id = :userId WHERE id = :id RETURNING " + COLUMNS)
                 .param("id", id)
                 .param("title", req.title())
                 .param("done", req.done())
+                .param("userId", req.userId())
                 .query(TASK_MAPPER)
                 .optional();
     }
