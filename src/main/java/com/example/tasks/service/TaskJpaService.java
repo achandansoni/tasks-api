@@ -34,7 +34,8 @@ public class TaskJpaService {
     @Transactional(readOnly = true)
     public PageResponse<Task> findAll(Boolean done, String q, int page, int size) {
         Pageable pageable = PageRequest.of(page, size, Sort.by("title", "id"));
-        // Never pass null to the query: Postgres can't infer the type of a null parameter
+        // Never pass null to the query: Postgres can't infer the type of a null
+        // parameter
         List<Boolean> dones = done == null ? List.of(true, false) : List.of(done);
         String pattern = q == null ? "" : escapeLike(q.trim());
         Page<TaskEntity> result = repository.filter(pattern, dones, pageable);
@@ -74,7 +75,8 @@ public class TaskJpaService {
     @Transactional
     public Task update(UUID id, TaskRequest req) {
         TaskEntity entity = find(id);
-        // No save() call needed: Hibernate sees these changes (dirty checking) and writes an UPDATE
+        // No save() call needed: Hibernate sees these changes (dirty checking) and
+        // writes an UPDATE
         entity.setTitle(req.title());
         entity.setDone(req.done());
         entity.setUser(findUser(req.userId()));
@@ -101,6 +103,7 @@ public class TaskJpaService {
     }
 
     private static Task toDto(TaskEntity e) {
-        return new Task(e.getId(), e.getTitle(), e.isDone(), e.getCreatedAt(), e.getUser().getId());
+        return new Task(e.getId(), e.getTitle(), e.isDone(), e.getCreatedAt(),
+                e.getUser().getId(), e.getUser().getName(), e.getUser().getName());
     }
 }
