@@ -13,7 +13,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/api/jpa/tasks")
+@RequestMapping("/api/jwt/jpa/tasks")
 public class TaskJpaController {
 
     private final TaskJpaService service;
