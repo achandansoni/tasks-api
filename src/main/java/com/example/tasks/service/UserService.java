@@ -2,6 +2,7 @@ package com.example.tasks.service;
 
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Sort;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,9 +21,11 @@ import java.util.UUID;
 public class UserService {
 
     private final UserJpaRepository repository;
+    private final PasswordEncoder passwordEncoder;
 
-    public UserService(UserJpaRepository repository) {
+    public UserService(UserJpaRepository repository,PasswordEncoder passwordEncoder ) {
         this.repository = repository;
+        this.passwordEncoder= passwordEncoder;
     }
 
     private static User toDto(UserEntity e) {
@@ -44,11 +47,12 @@ public class UserService {
     @Transactional
     public User create(UserRequest req) {
         String email = req.email().trim().toLowerCase(Locale.ROOT);
+        var passwordHash =passwordEncoder.encode(req.password());
 
         try {
-            var x= repository.saveAndFlush(new UserEntity(req.name().trim(), email));
+            UserEntity createdUser = repository.saveAndFlush(new UserEntity(req.name().trim(), email, passwordHash));
             // saveAndFlush sends the INSERT now, so a duplicate fails inside this method
-            return toDto(x);
+            return toDto(createdUser);
         } catch (DataIntegrityViolationException e) {
             throw new DuplicateEmailException(email);
         }

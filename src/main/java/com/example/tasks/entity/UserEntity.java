@@ -24,16 +24,21 @@ public class UserEntity {
     @Column(nullable = false)
     private String email;
 
+    @Column(name="password_hash", length = 255)
+    private String passwordHash;
+
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
     // JPA needs a no-arg constructor to create objects when it reads rows
-    protected UserEntity() {}
+    protected UserEntity() {
+    }
 
-    public UserEntity(String name, String email) {
+    public UserEntity(String name, String email, String passwordHash) {
         this.name = name;
         this.email = email;
+        this.passwordHash=passwordHash;
     }
 
     public UUID getId() {
@@ -54,6 +59,14 @@ public class UserEntity {
 
     public void setEmail(String email) {
         this.email = email;
+    }
+
+    public String getPasswordHash() {
+        return passwordHash;
+    }
+
+    public void setPasswordHash(String passwordHash) {
+        this.passwordHash = passwordHash;
     }
 
     public Instant getCreatedAt() {
