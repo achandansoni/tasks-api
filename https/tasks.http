@@ -1,0 +1,120 @@
+# Tasks, JDBC version. Path: /api/session/tasks (will use the JSESSIONID session login)
+# Send the requests from top to bottom: later ones use the ids returned by earlier ones.
+# Once the session chain protects this path (step 4d), send "Login" in auth.http first.
+# REST Client keeps the JSESSIONID cookie between files.
+
+@host = http://localhost:8080
+@base = {{host}}/api/session/tasks
+
+### 1. Create an owner (every task must belong to a user)
+# @name createOwner
+POST {{host}}/api/oauth/users/create
+Content-Type: application/json
+
+{
+  "name": "Task Owner",
+  "email": "owner-{{$guid}}@example.com",
+  "password": "correct-horse-9"
+}
+
+### 2. Create a task (201)
+# @name createTask
+POST {{base}}
+Content-Type: application/json
+
+{
+  "title": "Task {{$timestamp}}",
+  "done": false,
+  "userId": "{{createOwner.response.body.$.id}}"
+}
+
+### 3. List tasks (page 0, size 10)
+GET {{base}}
+
+### 4. Get the task created in step 2
+GET {{base}}/{{createTask.response.body.$.id}}
+
+### 5. Update it
+PUT {{base}}/{{createTask.response.body.$.id}}
+Content-Type: application/json
+
+{
+  "title": "Task {{$timestamp}} updated",
+  "done": true,
+  "userId": "{{createOwner.response.body.$.id}}"
+}
+
+### 6. Delete it (204)
+DELETE {{base}}/{{createTask.response.body.$.id}}
+
+### 7. Get it again (404 TASK_NOT_FOUND)
+GET {{base}}/{{createTask.response.body.$.id}}
+
+
+#################### Pagination and filters ####################
+
+### Second page of 5
+GET {{base}}?page=1&size=5
+
+### Only unfinished tasks
+GET {{base}}?done=false
+
+### Only finished tasks, 3 per page
+GET {{base}}?done=true&page=0&size=3
+
+
+#################### Error cases ####################
+
+### Duplicate title: send this twice, the second is 409 DUPLICATE_TITLE
+POST {{base}}
+Content-Type: application/json
+
+{
+  "title": "Duplicate me",
+  "done": false,
+  "userId": "{{createOwner.response.body.$.id}}"
+}
+
+### Missing userId (400 VALIDATION_FAILED)
+POST {{base}}
+Content-Type: application/json
+
+{
+  "title": "No owner",
+  "done": false
+}
+
+### Unknown owner (404 USER_NOT_FOUND)
+POST {{base}}
+Content-Type: application/json
+
+{
+  "title": "Ghost owner {{$timestamp}}",
+  "done": false,
+  "userId": "00000000-0000-0000-0000-000000000000"
+}
+
+### Blank title (400 VALIDATION_FAILED)
+POST {{base}}
+Content-Type: application/json
+
+{
+  "title": "",
+  "done": false,
+  "userId": "{{createOwner.response.body.$.id}}"
+}
+
+### Not a UUID (400 INVALID_PARAMETER)
+GET {{base}}/not-a-uuid
+
+### Unknown id (404 TASK_NOT_FOUND)
+GET {{base}}/00000000-0000-0000-0000-000000000000
+
+### size too large (400 VALIDATION_FAILED)
+GET {{base}}?size=500
+
+### Negative page (400 VALIDATION_FAILED)
+GET {{base}}?page=-1
+
+### done is not a boolean (400 INVALID_PARAMETER)
+GET {{base}}?done=maybe

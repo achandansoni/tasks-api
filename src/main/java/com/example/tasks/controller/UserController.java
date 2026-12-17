@@ -33,7 +33,7 @@ public class UserController {
         return service.findById(id);
     }
 
-    @PostMapping
+    @PostMapping("/create")
     @ResponseStatus(HttpStatus.CREATED)
     public User create(@Valid @RequestBody UserRequest req) {
         return service.create(req);

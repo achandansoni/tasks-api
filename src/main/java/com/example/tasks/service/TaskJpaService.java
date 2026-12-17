@@ -99,7 +99,7 @@ public class TaskJpaService {
 
     // Turns an unknown owner into a clean 404 instead of a foreign key error
     private UserEntity findUser(UUID userId) {
-        return userRepository.findById(userId).orElseThrow(() -> new UserNotFoundException(userId));
+        return userRepository.findById(userId).orElseThrow(() -> new UserNotFoundException(userId, null));
     }
 
     private static Task toDto(TaskEntity e) {

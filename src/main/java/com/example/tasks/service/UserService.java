@@ -23,9 +23,9 @@ public class UserService {
     private final UserJpaRepository repository;
     private final PasswordEncoder passwordEncoder;
 
-    public UserService(UserJpaRepository repository,PasswordEncoder passwordEncoder ) {
+    public UserService(UserJpaRepository repository, PasswordEncoder passwordEncoder) {
         this.repository = repository;
-        this.passwordEncoder= passwordEncoder;
+        this.passwordEncoder = passwordEncoder;
     }
 
     private static User toDto(UserEntity e) {
@@ -41,13 +41,13 @@ public class UserService {
 
     @Transactional(readOnly = true)
     public User findById(UUID id) {
-        return toDto(repository.findById(id).orElseThrow(() -> new UserNotFoundException(id)));
+        return toDto(repository.findById(id).orElseThrow(() -> new UserNotFoundException(id, null)));
     } // or throw "not found"
 
     @Transactional
     public User create(UserRequest req) {
         String email = req.email().trim().toLowerCase(Locale.ROOT);
-        var passwordHash =passwordEncoder.encode(req.password());
+        var passwordHash = passwordEncoder.encode(req.password());
 
         try {
             UserEntity createdUser = repository.saveAndFlush(new UserEntity(req.name().trim(), email, passwordHash));
@@ -61,7 +61,7 @@ public class UserService {
 
     @Transactional
     public User update(UUID id, UserRequest req) {
-        UserEntity user = repository.findById(id).orElseThrow(() -> new UserNotFoundException(id));
+        UserEntity user = repository.findById(id).orElseThrow(() -> new UserNotFoundException(id, req.email()));
         String email = req.email().trim().toLowerCase(Locale.ROOT);
         user.setName(req.name().trim());
         user.setEmail(email);

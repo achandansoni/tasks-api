@@ -1,0 +1,77 @@
+# Users. Path: /api/oauth/users (will be protected by Okta tokens in step 6)
+# Send the requests from top to bottom: later ones use the id returned by the first.
+
+@host = http://localhost:8080
+@base = {{host}}/api/oauth/users
+
+### 1. Create a user (201). The email is stored in lowercase, and no password comes back.
+# @name createUser
+POST {{base}}/create
+Content-Type: application/json
+
+{
+  "name": "Asha",
+  "email": "Asha-{{$guid}}@Example.com",
+  "password": "correct-horse-9"
+}
+
+### 2. List users (sorted by name)
+GET {{base}}
+
+### 3. Get the user created in step 1
+GET {{base}}/{{createUser.response.body.$.id}}
+
+### 4. Update it. The password is required by the request record, but the update ignores it.
+PUT {{base}}/{{createUser.response.body.$.id}}
+Content-Type: application/json
+
+{
+  "name": "Asha Updated",
+  "email": "asha-updated-{{$guid}}@example.com",
+  "password": "correct-horse-9"
+}
+
+
+#################### Error cases ####################
+
+### Duplicate email: send this twice, the second is 409 DUPLICATE_EMAIL
+POST {{base}}/create
+Content-Type: application/json
+
+{
+  "name": "Duplicate",
+  "email": "duplicate@example.com",
+  "password": "correct-horse-9"
+}
+
+### Blank name and bad email (400 VALIDATION_FAILED)
+POST {{base}}/create
+Content-Type: application/json
+
+{
+  "name": "",
+  "email": "not-an-email",
+  "password": "correct-horse-9"
+}
+
+### Password too short (400 VALIDATION_FAILED)
+POST {{base}}/create
+Content-Type: application/json
+
+{
+  "name": "Short",
+  "email": "short-{{$guid}}@example.com",
+  "password": "abc"
+}
+
+### Unknown id (404 USER_NOT_FOUND)
+GET {{base}}/00000000-0000-0000-0000-000000000000
+
+### Not a UUID (400 INVALID_PARAMETER)
+GET {{base}}/not-a-uuid
+
+### Body is not JSON (400 INVALID_BODY)
+POST {{base}}/create
+Content-Type: application/json
+
+this is not json

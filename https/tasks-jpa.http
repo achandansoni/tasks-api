@@ -1,0 +1,115 @@
+# Tasks, JPA version. Path: /api/jwt/jpa/tasks (will use your own JWT in step 5)
+# Send the requests from top to bottom: later ones use the ids returned by earlier ones.
+# After step 5, add this header to every request:   Authorization: Bearer <token>
+
+@host = http://localhost:8080
+@base = {{host}}/api/jwt/jpa/tasks
+
+### 1. Create an owner (every task must belong to a user)
+# @name createOwner
+POST {{host}}/api/oauth/users/create
+Content-Type: application/json
+
+{
+  "name": "Task Owner",
+  "email": "owner-{{$guid}}@example.com",
+  "password": "correct-horse-9"
+}
+
+### 2. Create a task (201). The response includes the owner's name and email.
+# @name createTask
+POST {{base}}
+Content-Type: application/json
+
+{
+  "title": "JPA task {{$timestamp}}",
+  "done": false,
+  "userId": "{{createOwner.response.body.$.id}}"
+}
+
+### 3. List tasks (page 0, size 10)
+GET {{base}}
+
+### 4. Get the task created in step 2
+GET {{base}}/{{createTask.response.body.$.id}}
+
+### 5. Update it
+PUT {{base}}/{{createTask.response.body.$.id}}
+Content-Type: application/json
+
+{
+  "title": "JPA task {{$timestamp}} updated",
+  "done": true,
+  "userId": "{{createOwner.response.body.$.id}}"
+}
+
+### 6. Delete it (204)
+DELETE {{base}}/{{createTask.response.body.$.id}}
+
+### 7. Get it again (404 TASK_NOT_FOUND)
+GET {{base}}/{{createTask.response.body.$.id}}
+
+
+#################### Pagination, filters and search ####################
+
+### Second page of 5
+GET {{base}}?page=1&size=5
+
+### Only unfinished tasks
+GET {{base}}?done=false
+
+### Title contains "task", any case, finished only
+GET {{base}}?q=task&done=true
+
+### Wildcards are escaped: "50%" matches only a literal 50%
+GET {{base}}?q=50%25
+
+### The separate search endpoint (q is required)
+GET {{base}}/search?q=task&page=0&size=5
+
+### Search without q (400)
+GET {{base}}/search
+
+
+#################### Error cases ####################
+
+### Duplicate title: send this twice, the second is 409 DUPLICATE_TITLE
+POST {{base}}
+Content-Type: application/json
+
+{
+  "title": "JPA duplicate me",
+  "done": false,
+  "userId": "{{createOwner.response.body.$.id}}"
+}
+
+### Missing userId (400 VALIDATION_FAILED)
+POST {{base}}
+Content-Type: application/json
+
+{
+  "title": "No owner",
+  "done": false
+}
+
+### Unknown owner (404 USER_NOT_FOUND)
+POST {{base}}
+Content-Type: application/json
+
+{
+  "title": "Ghost owner {{$timestamp}}",
+  "done": false,
+  "userId": "00000000-0000-0000-0000-000000000000"
+}
+
+### Not a UUID (400 INVALID_PARAMETER)
+GET {{base}}/not-a-uuid
+
+### Unknown id (404 TASK_NOT_FOUND)
+GET {{base}}/00000000-0000-0000-0000-000000000000
+
+### size too large (400 VALIDATION_FAILED)
+GET {{base}}?size=500
+
+### done is not a boolean (400 INVALID_PARAMETER)
+GET {{base}}?done=maybe

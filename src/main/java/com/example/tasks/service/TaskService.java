@@ -65,7 +65,7 @@ public class TaskService {
     // Turns an unknown owner into a clean 404 instead of a foreign key error
     private void requireUser(UUID userId) {
         if (!userRepository.existsById(userId)) {
-            throw new UserNotFoundException(userId);
+            throw new UserNotFoundException(userId,null);
         }
     }
 
