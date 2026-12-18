@@ -3,7 +3,6 @@ package com.example.tasks.auth;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
-import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.ProviderManager;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
@@ -13,7 +12,6 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 
 @Configuration
 @EnableWebSecurity
@@ -37,13 +35,13 @@ public class SecurityBeans {
     // Spring tries the chains in @Order and uses the FIRST one whose securityMatcher fits.
     @Bean
     @Order(1)
-    SecurityFilterChain sessionChain(HttpSecurity http) throws Exception {
+    SecurityFilterChain sessionChain(HttpSecurity http, JsonAuthenticationEntryPoint entryPoint) throws Exception {
         http
                 .securityMatcher("/api/session/**")
                 .csrf(csrf -> csrf.disable()) // turned on in step 4e
                 .authorizeHttpRequests(auth -> auth.anyRequest().authenticated())
-                // Without this, an anonymous request gets 403. We want 401 "not logged in".
-                .exceptionHandling(ex -> ex.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)));
+                // Without this, an anonymous request gets 403. We want 401 with a JSON body.
+                .exceptionHandling(ex -> ex.authenticationEntryPoint(entryPoint));
         return http.build();
     }
 
