@@ -19,10 +19,12 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.example.tasks.auth.JwtTokenService;
 import com.example.tasks.model.LoginRequest;
 import com.example.tasks.model.LoginResponse;
 import com.example.tasks.model.RegistrationRequest;
 import com.example.tasks.model.RegistrationResponse;
+import com.example.tasks.model.TokenResponse;
 import com.example.tasks.service.AuthService;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -34,19 +36,23 @@ import jakarta.validation.Valid;
 public class AuthController {
 
     private final AuthService service;
+    private final JwtTokenService jwtTokenService;
     // Stores the logged-in user in the HTTP session
     private final SecurityContextRepository securityContextRepository = new HttpSessionSecurityContextRepository();
-    // Invalidates the session and clears the context, then expires the cookie in the browser
+    // Invalidates the session and clears the context, then expires the cookie in
+    // the browser
     private final LogoutHandler logoutHandler = new CompositeLogoutHandler(
             new SecurityContextLogoutHandler(),
             new CookieClearingLogoutHandler("JSESSIONID"));
 
     @Autowired
-    public AuthController(AuthService service) {
+    public AuthController(AuthService service, JwtTokenService jwtTokenService) {
         this.service = service;
+        this.jwtTokenService = jwtTokenService;
     }
 
-    // POST, not GET: logging out changes state, and a GET could be triggered by any <img> tag or link prefetch
+    // POST, not GET: logging out changes state, and a GET could be triggered by any
+    // <img> tag or link prefetch
     @PostMapping("/logout")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void logout(HttpServletRequest request, HttpServletResponse response, Authentication authentication) {
@@ -62,7 +68,7 @@ public class AuthController {
     }
 
     @PostMapping("/login")
-    public LoginResponse login(@Valid @RequestBody LoginRequest req,
+    public LoginResponse loginWithSession(@Valid @RequestBody LoginRequest req,
             HttpServletRequest request, HttpServletResponse response) {
         // 1. Check the credentials. Throws a 401 if they are wrong.
         Authentication authentication = service.authenticate(req);
@@ -83,4 +89,14 @@ public class AuthController {
 
         return new LoginResponse("User Logged In SuccessFully", Instant.now());
     }
+
+    // Same password check as the session login, but nothing is stored on the
+    // no session, no cookie. The client keeps the token and sends it in the
+    // Authorization header.
+    @PostMapping("/jwt/login")
+    public TokenResponse token(@Valid @RequestBody LoginRequest req) {
+        Authentication authentication = service.authenticate(req); // 401 INVALID_CREDENTIALS if wrong
+        return jwtTokenService.issue(authentication);
+    }
+
 }
