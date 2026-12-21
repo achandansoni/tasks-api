@@ -2,7 +2,7 @@ package com.example.tasks.controller;
 
 import com.example.tasks.model.PageResponse;
 import com.example.tasks.model.Task;
-import com.example.tasks.model.TaskRequestJdbc;
+import com.example.tasks.model.TaskRequest;
 import com.example.tasks.service.TaskService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
@@ -11,6 +11,7 @@ import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -18,8 +19,8 @@ import org.springframework.web.bind.annotation.*;
 public class TaskController {
 
     private final TaskService service;
-    
-    @Autowired 
+
+    @Autowired
     public TaskController(TaskService service) {
         this.service = service;
     }
@@ -39,13 +40,13 @@ public class TaskController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public Task create(@Valid @RequestBody TaskRequestJdbc req) {
-        return service.create(req);
+    public Task create(@Valid @RequestBody TaskRequest req, Authentication authentication) {
+        return service.create(req, authentication.getName());
     }
 
     @PutMapping("/{id}")
-    public Task update(@PathVariable UUID id, @Valid @RequestBody TaskRequestJdbc req) {
-        return service.update(id, req);
+    public Task update(@PathVariable UUID id, @Valid @RequestBody TaskRequest req, Authentication authentication) {
+        return service.update(id, req, authentication.getName());
     }
 
     @DeleteMapping("/{id}")

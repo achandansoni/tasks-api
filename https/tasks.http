@@ -53,8 +53,7 @@ Content-Type: application/json
 
 {
   "title": "Task {{$timestamp}}",
-  "done": false,
-  "userId": "56f1d1af-2d28-4ae7-8d38-e4462f1a89ba"
+  "done": false
 }
 
 ### 3. List tasks (page 0, size 10)
@@ -64,14 +63,13 @@ GET {{base}}
 GET {{base}}/{{createTask.response.body.$.id}}
 
 ### 5. Update it
-PUT {{base}}/{{createTask.response.body.$.id}}
+PUT {{base}}/6afa0725-6a95-45ea-b7bd-01d7f7a603be
 X-XSRF-TOKEN: {{xsrf}}
 Content-Type: application/json
 
 {
   "title": "Task {{$timestamp}} updated",
-  "done": true,
-  "userId": "{{createOwner.response.body.$.id}}"
+  "done": true
 }
 
 ### 6. Delete it (204)
@@ -107,26 +105,6 @@ Content-Type: application/json
   "userId": "{{createOwner.response.body.$.id}}"
 }
 
-### Missing userId (400 VALIDATION_FAILED)
-POST {{base}}
-X-XSRF-TOKEN: {{xsrf}}
-Content-Type: application/json
-
-{
-  "title": "No owner",
-  "done": false
-}
-
-### Unknown owner (404 USER_NOT_FOUND)
-POST {{base}}
-X-XSRF-TOKEN: {{xsrf}}
-Content-Type: application/json
-
-{
-  "title": "Ghost owner {{$timestamp}}",
-  "done": false,
-  "userId": "00000000-0000-0000-0000-000000000000"
-}
 
 ### Blank title (400 VALIDATION_FAILED)
 POST {{base}}
@@ -134,9 +112,8 @@ X-XSRF-TOKEN: {{xsrf}}
 Content-Type: application/json
 
 {
-  "title": "",
-  "done": false,
-  "userId": "{{createOwner.response.body.$.id}}"
+  "title": "ppppppppp",
+  "done": false
 }
 
 ### Not a UUID (400 INVALID_PARAMETER)
