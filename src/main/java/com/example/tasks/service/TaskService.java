@@ -5,7 +5,7 @@ import com.example.tasks.exception.TaskNotFoundException;
 import com.example.tasks.exception.UserNotFoundException;
 import com.example.tasks.model.PageResponse;
 import com.example.tasks.model.Task;
-import com.example.tasks.model.TaskRequest;
+import com.example.tasks.model.TaskRequestJdbc;
 import com.example.tasks.repository.AuditRepository;
 import com.example.tasks.repository.TaskRepository;
 import com.example.tasks.repository.UserJpaRepository;
@@ -40,7 +40,7 @@ public class TaskService {
     }
 
     @Transactional
-    public Task create(TaskRequest req) {
+    public Task create(TaskRequestJdbc req) {
         requireUser(req.userId());
         Task task;
         try {
@@ -53,7 +53,7 @@ public class TaskService {
         return task;
     }
 
-    public Task update(UUID id, TaskRequest req) {
+    public Task update(UUID id, TaskRequestJdbc req) {
         requireUser(req.userId());
         try {
             return repository.update(id, req).orElseThrow(() -> new TaskNotFoundException(id));

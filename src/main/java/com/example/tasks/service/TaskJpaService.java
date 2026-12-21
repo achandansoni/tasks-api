@@ -62,8 +62,8 @@ public class TaskJpaService {
     }
 
     @Transactional
-    public Task create(TaskRequest req) {
-        UserEntity user = findUser(req.userId());
+    public Task create(TaskRequest req, String email) {
+        UserEntity user = findUserByEmail(email);
         try {
             // saveAndFlush sends the INSERT now, so a duplicate fails inside this method
             return toDto(repository.saveAndFlush(new TaskEntity(req.title(), req.done(), user)));
@@ -73,13 +73,13 @@ public class TaskJpaService {
     }
 
     @Transactional
-    public Task update(UUID id, TaskRequest req) {
+    public Task update(UUID id, TaskRequest req, String email) {
         TaskEntity entity = find(id);
         // No save() call needed: Hibernate sees these changes (dirty checking) and
         // writes an UPDATE
         entity.setTitle(req.title());
         entity.setDone(req.done());
-        entity.setUser(findUser(req.userId()));
+        entity.setUser(findUserByEmail(email));
         try {
             repository.flush();
         } catch (DataIntegrityViolationException e) {
@@ -98,12 +98,11 @@ public class TaskJpaService {
     }
 
     // Turns an unknown owner into a clean 404 instead of a foreign key error
-    private UserEntity findUser(UUID userId) {
-        return userRepository.findById(userId).orElseThrow(() -> new UserNotFoundException(userId, null));
+    private UserEntity findUserByEmail(String email) {
+        return userRepository.findByEmail(email).orElseThrow(() -> new UserNotFoundException(null, email));
     }
 
     private static Task toDto(TaskEntity e) {
-        return new Task(e.getId(), e.getTitle(), e.isDone(), e.getCreatedAt(),
-                e.getUser().getId(), e.getUser().getName(), e.getUser().getName());
+        return new Task(e.getId(), e.getTitle(), e.isDone(), e.getCreatedAt(), e.getUser().getName(), e.getUser().getEmail());
     }
 }

@@ -41,9 +41,9 @@ public class SecurityBeans {
             JsonAccessDeniedHandler accessDeniedHandler) throws Exception {
         http
                 .securityMatcher("/api/session/**")
-                // Sessions use a cookie that browsers send automatically, so this chain needs CSRF protection.
-                // spa() keeps the token in a readable XSRF-TOKEN cookie; the client sends it back in X-XSRF-TOKEN.
-                .csrf(csrf -> csrf.spa())
+                // TEMPORARY: CSRF is off so REST files can POST/PUT/DELETE without an X-XSRF-TOKEN header.
+                // Turn it back on (csrf.spa()) before using this chain from a browser.
+                .csrf(csrf -> csrf.disable())
                 .authorizeHttpRequests(auth -> auth.anyRequest().authenticated())
                 .exceptionHandling(ex -> ex
                         // Not logged in: 401 with a JSON body (the default would be 403)

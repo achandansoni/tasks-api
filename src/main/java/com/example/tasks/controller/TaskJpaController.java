@@ -10,6 +10,7 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -46,13 +47,13 @@ public class TaskJpaController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public Task create(@Valid @RequestBody TaskRequest req) {
-        return service.create(req);
+    public Task create(@Valid @RequestBody TaskRequest req, Authentication authentication) {
+        return service.create(req, authentication.getName());
     }
 
     @PutMapping("/{id}")
-    public Task update(@PathVariable UUID id, @Valid @RequestBody TaskRequest req) {
-        return service.update(id, req);
+    public Task update(@PathVariable UUID id, @Valid @RequestBody TaskRequest req, Authentication authentication) {
+        return service.update(id, req, authentication.getName());
     }
 
     @DeleteMapping("/{id}")

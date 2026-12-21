@@ -1,7 +1,7 @@
 package com.example.tasks.repository;
 
 import com.example.tasks.model.Task;
-import com.example.tasks.model.TaskRequest;
+import com.example.tasks.model.TaskRequestJdbc;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -25,7 +25,6 @@ public class TaskRepository {
             rs.getString("title"),
             rs.getBoolean("done"),
             rs.getObject("created_at", OffsetDateTime.class).toInstant(),
-            rs.getObject("user_id", UUID.class),
             rs.getString("creator_name"),
         rs.getString("creator_email"));
 
@@ -67,7 +66,7 @@ public class TaskRepository {
     }
 
     // INSERT/UPDATE can't join, so they run in a CTE and the outer SELECT adds the owner's name
-    public Task insert(TaskRequest req) {
+    public Task insert(TaskRequestJdbc req) {
         return jdbc.sql("WITH t AS (INSERT INTO tasks (title, done, user_id) VALUES (:title, :done, :userId) RETURNING *)"
                 + " SELECT " + PROJECTION + " FROM t" + JOIN_USERS)
                 .param("title", req.title())
@@ -77,7 +76,7 @@ public class TaskRepository {
                 .single();
     }
 
-    public Optional<Task> update(UUID id, TaskRequest req) {
+    public Optional<Task> update(UUID id, TaskRequestJdbc req) {
         return jdbc.sql("WITH t AS (UPDATE tasks SET title = :title, done = :done, user_id = :userId WHERE id = :id RETURNING *)"
                 + " SELECT " + PROJECTION + " FROM t" + JOIN_USERS)
                 .param("id", id)

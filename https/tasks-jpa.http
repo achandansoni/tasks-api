@@ -1,11 +1,13 @@
-# Tasks, JPA version. Path: /api/jwt/jpa/tasks (will use your own JWT in step 5)
-# Send the requests from top to bottom: later ones use the ids returned by earlier ones.
-# After step 5, add this header to every request:   Authorization: Bearer <token>
+# Tasks, JPA version. Path: /api/jwt/jpa/tasks (protected by the JWT chain)
+# 1. Get a token: POST /api/auth/token (see auth.http), then paste the accessToken value below.
+# 2. Tokens expire after 15 minutes. When you get a 401, get a new one and replace it here.
+# Do not commit a real token: it works like a password until it expires.
 
+@token = eyJraWQiOiJFcHdxbUZKcTR0Uk9oTDl3V0wzSndhaXk5SVUyQTdNdFFxT1BDUDJMdUNjIiwidHlwIjoiSldUIiwiYWxnIjoiSFMyNTYifQ.eyJpc3MiOiJodHRwOi8vbG9jYWxob3N0OjgwODAiLCJzdWIiOiJ1c2VyQGV4YW1wbGUuY29tIiwiZXhwIjoxNzk3ODQyMTQ1LCJpYXQiOjE3OTc4NDEyNDV9.6VeGEGBODaf4AGZClbfCPBMB5JPwBMdnuXMy579kges
 @host = http://localhost:8080
 @base = {{host}}/api/jwt/jpa/tasks
 
-### 1. Create an owner (every task must belong to a user)
+### 1. Create an owner (open endpoint, no token needed)
 # @name createOwner
 POST {{host}}/api/oauth/users/create
 Content-Type: application/json
@@ -16,26 +18,28 @@ Content-Type: application/json
   "password": "correct-horse-9"
 }
 
-### 2. Create a task (201). The response includes the owner's name and email.
+### 2. Create a task (201)
 # @name createTask
 POST {{base}}
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
   "title": "JPA task {{$timestamp}}",
-  "done": false,
-  "userId": "{{createOwner.response.body.$.id}}"
+  "done": true
 }
 
 ### 3. List tasks (page 0, size 10)
 GET {{base}}
-Authorization: Bearer eyJraWQiOiJFcHdxbUZKcTR0Uk9oTDl3V0wzSndhaXk5SVUyQTdNdFFxT1BDUDJMdUNjIiwidHlwIjoiSldUIiwiYWxnIjoiSFMyNTYifQ.eyJpc3MiOiJodHRwOi8vbG9jYWxob3N0OjgwODAiLCJzdWIiOiJ1c2VyQGV4YW1wbGUuY29tIiwiZXhwIjoxNzk3NTk5NTIzLCJpYXQiOjE3OTc1OTg2MjN9.q1sWBNl3CZkAacA9sJiF1rTR3dI2MJK5OmzP8Jit5Cw
+Authorization: Bearer {{token}}
 
 ### 4. Get the task created in step 2
 GET {{base}}/{{createTask.response.body.$.id}}
+Authorization: Bearer {{token}}
 
 ### 5. Update it
 PUT {{base}}/{{createTask.response.body.$.id}}
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -46,36 +50,52 @@ Content-Type: application/json
 
 ### 6. Delete it (204)
 DELETE {{base}}/{{createTask.response.body.$.id}}
+Authorization: Bearer {{token}}
 
 ### 7. Get it again (404 TASK_NOT_FOUND)
 GET {{base}}/{{createTask.response.body.$.id}}
+Authorization: Bearer {{token}}
 
 
 #################### Pagination, filters and search ####################
 
 ### Second page of 5
 GET {{base}}?page=1&size=5
+Authorization: Bearer {{token}}
 
 ### Only unfinished tasks
 GET {{base}}?done=false
+Authorization: Bearer {{token}}
 
 ### Title contains "task", any case, finished only
 GET {{base}}?q=task&done=true
+Authorization: Bearer {{token}}
 
 ### Wildcards are escaped: "50%" matches only a literal 50%
 GET {{base}}?q=50%25
+Authorization: Bearer {{token}}
 
 ### The separate search endpoint (q is required)
 GET {{base}}/search?q=task&page=0&size=5
+Authorization: Bearer {{token}}
 
 ### Search without q (400)
 GET {{base}}/search
+Authorization: Bearer {{token}}
 
 
 #################### Error cases ####################
 
+### No token (401 UNAUTHORIZED)
+GET {{base}}
+
+### Garbage token (401 UNAUTHORIZED)
+GET {{base}}
+Authorization: Bearer not-a-real-token
+
 ### Duplicate title: send this twice, the second is 409 DUPLICATE_TITLE
 POST {{base}}
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -86,6 +106,7 @@ Content-Type: application/json
 
 ### Missing userId (400 VALIDATION_FAILED)
 POST {{base}}
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -95,6 +116,7 @@ Content-Type: application/json
 
 ### Unknown owner (404 USER_NOT_FOUND)
 POST {{base}}
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -105,12 +127,16 @@ Content-Type: application/json
 
 ### Not a UUID (400 INVALID_PARAMETER)
 GET {{base}}/not-a-uuid
+Authorization: Bearer {{token}}
 
 ### Unknown id (404 TASK_NOT_FOUND)
 GET {{base}}/00000000-0000-0000-0000-000000000000
+Authorization: Bearer {{token}}
 
 ### size too large (400 VALIDATION_FAILED)
 GET {{base}}?size=500
+Authorization: Bearer {{token}}
 
 ### done is not a boolean (400 INVALID_PARAMETER)
 GET {{base}}?done=maybe
+Authorization: Bearer {{token}}

@@ -6,6 +6,34 @@
 @host = http://localhost:8080
 @base = {{host}}/api/session/tasks
 
+# CSRF: writes (POST/PUT/DELETE) on this path need this header. To get the value:
+# 1. Log in (0b), 2. send "3. List tasks" and read XSRF-TOKEN=... in its Set-Cookie response header,
+# 3. paste that value below. It stays the same for the whole session; log in again and it changes.
+@xsrf = F698A6B658BA697C495FBD807440E44B
+
+### 0a. Register the user to log in with (201 the first time, 409 DUPLICATE_EMAIL after that, which is fine)
+POST {{host}}/api/auth/register
+Content-Type: application/json
+
+{
+  "name": "Session User",
+  "email": "session-user@example.com",
+  "password": "correct-horse-9"
+}
+
+### 0b. Login via session (200). Look for  Set-Cookie: JSESSIONID=...  in the response.
+# REST Client keeps the cookie and sends it with the requests below.
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "session-user@example.com",
+  "password": "correct-horse-9"
+}
+
+### 0c. Logout (204). After this, the requests below return 401 until you log in again.
+POST {{host}}/api/auth/logout
+
 ### 1. Create an owner (every task must belong to a user)
 # @name createOwner
 POST {{host}}/api/oauth/users/create
@@ -20,12 +48,13 @@ Content-Type: application/json
 ### 2. Create a task (201)
 # @name createTask
 POST {{base}}
+X-XSRF-TOKEN: {{xsrf}}
 Content-Type: application/json
 
 {
   "title": "Task {{$timestamp}}",
   "done": false,
-  "userId": "{{createOwner.response.body.$.id}}"
+  "userId": "56f1d1af-2d28-4ae7-8d38-e4462f1a89ba"
 }
 
 ### 3. List tasks (page 0, size 10)
@@ -36,6 +65,7 @@ GET {{base}}/{{createTask.response.body.$.id}}
 
 ### 5. Update it
 PUT {{base}}/{{createTask.response.body.$.id}}
+X-XSRF-TOKEN: {{xsrf}}
 Content-Type: application/json
 
 {
@@ -46,6 +76,7 @@ Content-Type: application/json
 
 ### 6. Delete it (204)
 DELETE {{base}}/{{createTask.response.body.$.id}}
+X-XSRF-TOKEN: {{xsrf}}
 
 ### 7. Get it again (404 TASK_NOT_FOUND)
 GET {{base}}/{{createTask.response.body.$.id}}
@@ -67,6 +98,7 @@ GET {{base}}?done=true&page=0&size=3
 
 ### Duplicate title: send this twice, the second is 409 DUPLICATE_TITLE
 POST {{base}}
+X-XSRF-TOKEN: {{xsrf}}
 Content-Type: application/json
 
 {
@@ -77,6 +109,7 @@ Content-Type: application/json
 
 ### Missing userId (400 VALIDATION_FAILED)
 POST {{base}}
+X-XSRF-TOKEN: {{xsrf}}
 Content-Type: application/json
 
 {
@@ -86,6 +119,7 @@ Content-Type: application/json
 
 ### Unknown owner (404 USER_NOT_FOUND)
 POST {{base}}
+X-XSRF-TOKEN: {{xsrf}}
 Content-Type: application/json
 
 {
@@ -96,6 +130,7 @@ Content-Type: application/json
 
 ### Blank title (400 VALIDATION_FAILED)
 POST {{base}}
+X-XSRF-TOKEN: {{xsrf}}
 Content-Type: application/json
 
 {

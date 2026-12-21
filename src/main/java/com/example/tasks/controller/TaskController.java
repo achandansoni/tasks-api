@@ -2,7 +2,7 @@ package com.example.tasks.controller;
 
 import com.example.tasks.model.PageResponse;
 import com.example.tasks.model.Task;
-import com.example.tasks.model.TaskRequest;
+import com.example.tasks.model.TaskRequestJdbc;
 import com.example.tasks.service.TaskService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
@@ -39,12 +39,12 @@ public class TaskController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public Task create(@Valid @RequestBody TaskRequest req) {
+    public Task create(@Valid @RequestBody TaskRequestJdbc req) {
         return service.create(req);
     }
 
     @PutMapping("/{id}")
-    public Task update(@PathVariable UUID id, @Valid @RequestBody TaskRequest req) {
+    public Task update(@PathVariable UUID id, @Valid @RequestBody TaskRequestJdbc req) {
         return service.update(id, req);
     }
 
