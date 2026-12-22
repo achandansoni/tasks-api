@@ -32,13 +32,13 @@ public class TaskJpaService {
     }
 
     @Transactional(readOnly = true)
-    public PageResponse<Task> findAll(Boolean done, String q, int page, int size) {
+    public PageResponse<Task> findAll(Boolean done, String q, int page, int size, String email) {
         Pageable pageable = PageRequest.of(page, size, Sort.by("title", "id"));
         // Never pass null to the query: Postgres can't infer the type of a null
         // parameter
         List<Boolean> dones = done == null ? List.of(true, false) : List.of(done);
         String pattern = q == null ? "" : escapeLike(q.trim());
-        Page<TaskEntity> result = repository.filter(pattern, dones, pageable);
+        Page<TaskEntity> result = repository.filter(pattern, dones, email, pageable);
         return new PageResponse<>(
                 result.map(TaskJpaService::toDto).getContent(), page, size, result.getTotalElements());
     }
@@ -49,16 +49,16 @@ public class TaskJpaService {
     }
 
     @Transactional(readOnly = true)
-    public PageResponse<Task> search(String q, int page, int size) {
+    public PageResponse<Task> search(String q, int page, int size, String email) {
         Pageable pageable = PageRequest.of(page, size, Sort.by("title", "id"));
-        Page<TaskEntity> result = repository.findByTitleContainingIgnoreCase(q, pageable);
+        Page<TaskEntity> result = repository.findByTitleContainingIgnoreCaseAndUserEmail(q, email, pageable);
         return new PageResponse<>(
                 result.map(TaskJpaService::toDto).getContent(), page, size, result.getTotalElements());
     }
 
     @Transactional(readOnly = true)
-    public Task findById(UUID id) {
-        return toDto(find(id));
+    public Task findById(UUID id, String email) {
+        return toDto(find(id, email));
     }
 
     @Transactional
@@ -74,13 +74,11 @@ public class TaskJpaService {
 
     @Transactional
     public Task update(UUID id, TaskRequest req, String email) {
-        TaskEntity entity = find(id);
-        // No save() call needed: Hibernate sees these changes (dirty checking) and
-        // writes an UPDATE
-        entity.setTitle(req.title());
-        entity.setDone(req.done());
-        entity.setUser(findUserByEmail(email));
+        TaskEntity entity = repository.findByIdAndUserEmail(id, email).orElseThrow(() -> new TaskNotFoundException(id));
+
         try {
+            entity.setTitle(req.title());
+            entity.setDone(req.done());
             repository.flush();
         } catch (DataIntegrityViolationException e) {
             throw new DuplicateTitleException(req.title());
@@ -89,12 +87,12 @@ public class TaskJpaService {
     }
 
     @Transactional
-    public void delete(UUID id) {
-        repository.delete(find(id));
+    public void delete(UUID id, String email) {
+        repository.delete(find(id, email));
     }
 
-    private TaskEntity find(UUID id) {
-        return repository.findById(id).orElseThrow(() -> new TaskNotFoundException(id));
+    private TaskEntity find(UUID id, String email) {
+        return repository.findByIdAndUserEmail(id, email).orElseThrow(() -> new TaskNotFoundException(id));
     }
 
     // Turns an unknown owner into a clean 404 instead of a foreign key error
@@ -103,6 +101,7 @@ public class TaskJpaService {
     }
 
     private static Task toDto(TaskEntity e) {
-        return new Task(e.getId(), e.getTitle(), e.isDone(), e.getCreatedAt(), e.getUser().getName(), e.getUser().getEmail());
+        return new Task(e.getId(), e.getTitle(), e.isDone(), e.getCreatedAt(), e.getUser().getName(),
+                e.getUser().getEmail());
     }
 }
