@@ -12,7 +12,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/api/oauth/users")
+@RequestMapping("/api/jwt/users")
 public class UserController {
 
     private final UserService service;

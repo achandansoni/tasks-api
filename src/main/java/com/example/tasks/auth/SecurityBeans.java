@@ -24,7 +24,8 @@ public class SecurityBeans {
         return new BCryptPasswordEncoder();
     }
 
-    // Checks credentials: loads the user with our UserDetailsService, then compares the password hash
+    // Checks credentials: loads the user with our UserDetailsService, then compares
+    // the password hash
     @Bean
     AuthenticationManager authenticationManager(UserDetailsService userDetailsService,
             PasswordEncoder passwordEncoder) {
@@ -33,15 +34,18 @@ public class SecurityBeans {
         return new ProviderManager(provider);
     }
 
-    // Chain 1: only requests under /api/session/** come here. They need a logged-in session.
-    // Spring tries the chains in @Order and uses the FIRST one whose securityMatcher fits.
+    // Chain 1: only requests under /api/session/** come here. They need a logged-in
+    // session.
+    // Spring tries the chains in @Order and uses the FIRST one whose
+    // securityMatcher fits.
     @Bean
     @Order(1)
     SecurityFilterChain sessionChain(HttpSecurity http, JsonAuthenticationEntryPoint entryPoint,
             JsonAccessDeniedHandler accessDeniedHandler) throws Exception {
         http
                 .securityMatcher("/api/session/**")
-                // TEMPORARY: CSRF is off so REST files can POST/PUT/DELETE without an X-XSRF-TOKEN header.
+                // TEMPORARY: CSRF is off so REST files can POST/PUT/DELETE without an
+                // X-XSRF-TOKEN header.
                 // Turn it back on (csrf.spa()) before using this chain from a browser.
                 .csrf(csrf -> csrf.disable())
                 .authorizeHttpRequests(auth -> auth.anyRequest().authenticated())
@@ -53,14 +57,16 @@ public class SecurityBeans {
         return http.build();
     }
 
-    // Chain 2: only requests under /api/jwt/** come here. They need a valid Bearer token.
+    // Chain 2: only requests under /api/jwt/** come here. They need a valid Bearer
+    // token.
     @Bean
     @Order(2)
     SecurityFilterChain jwtChain(HttpSecurity http, JwtDecoder jwtDecoder, JsonAuthenticationEntryPoint entryPoint,
             JsonAccessDeniedHandler accessDeniedHandler) throws Exception {
         http
                 .securityMatcher("/api/jwt/**")
-                // No cookie is used for login, so there is nothing for another site to forge: CSRF is not needed
+                // No cookie is used for login, so there is nothing for another site to forge:
+                // CSRF is not needed
                 .csrf(csrf -> csrf.disable())
                 // Nothing is stored on the server between requests: no session, no JSESSIONID
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
@@ -77,27 +83,26 @@ public class SecurityBeans {
         return http.build();
     }
 
-    // Chain 3: everything else (login, register, Swagger, the other controllers for now).
-    // It has no securityMatcher, so it matches ANY request and must stay LAST.
-
-        @Bean
+    // Chain 3: public endpoints (login, register, token, health): no authentication.
+    @Bean
     @Order(3)
     SecurityFilterChain publicAllowEndpointChain(HttpSecurity http) throws Exception {
         http.securityMatcher("/api/auth/**", "/api/health")
 
                 .csrf(csrf -> csrf.disable())
-                // Temporary: open until the JWT (step 5) and Okta (step 6) chains protect the rest
                 .authorizeHttpRequests(auth -> auth.anyRequest().permitAll());
         return http.build();
     }
 
+    // Chain 4: everything else is denied. It has no securityMatcher, so it matches
+    // ANY request and must stay LAST.
     @Bean
     @Order(4)
     SecurityFilterChain defaultChain(HttpSecurity http) throws Exception {
         http
                 .csrf(csrf -> csrf.disable())
-                // Temporary: open until the JWT (step 5) and Okta (step 6) chains protect the rest
                 .authorizeHttpRequests(auth -> auth.anyRequest().denyAll());
         return http.build();
     }
+
 }

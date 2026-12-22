@@ -1,8 +1,9 @@
-# Users. Path: /api/oauth/users (will be protected by Okta tokens in step 6)
+# Users. Path: /api/jwt/users (needs "Authorization: Bearer <token>" from POST /api/auth/token)
 # Send the requests from top to bottom: later ones use the id returned by the first.
 
 @host = http://localhost:8080
-@base = {{host}}/api/oauth/users
+@token = eyJraWQiOiJFcHdxbUZKcTR0Uk9oTDl3V0wzSndhaXk5SVUyQTdNdFFxT1BDUDJMdUNjIiwidHlwIjoiSldUIiwiYWxnIjoiSFMyNTYifQ.eyJpc3MiOiJodHRwOi8vbG9jYWxob3N0OjgwODAiLCJzdWIiOiJzZXNzaW9uLXVzZXJAZXhhbXBsZS5jb20iLCJleHAiOjE3OTc5NDU2NDQsImlhdCI6MTc5Nzk0NDc0NH0.4M9-01awueYKoC3_aInqLMS87q5bpVZLB-UEJe6AvUs
+@base = {{host}}/api/jwt/users
 
 ### 1. Create a user (201). The email is stored in lowercase, and no password comes back.
 # @name createUser
@@ -15,14 +16,27 @@ Content-Type: application/json
   "password": "correct-horse-9"
 }
 
+### 0b. Login via session (200). Look for  Set-Cookie: JSESSIONID=...  in the response.
+# REST Client keeps the cookie and sends it with the requests below.
+POST {{host}}/api/auth/jwt/login
+Content-Type: application/json
+
+{
+  "email": "session-user@example.com",
+  "password": "correct-horse-9"
+}
+
 ### 2. List users (sorted by name)
 GET {{base}}
+Authorization: Bearer {{token}}
 
 ### 3. Get the user created in step 1
 GET {{base}}/{{createUser.response.body.$.id}}
+Authorization: Bearer {{token}}
 
 ### 4. Update it. The password is required by the request record, but the update ignores it.
 PUT {{base}}/{{createUser.response.body.$.id}}
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -66,12 +80,15 @@ Content-Type: application/json
 
 ### Unknown id (404 USER_NOT_FOUND)
 GET {{base}}/00000000-0000-0000-0000-000000000000
+Authorization: Bearer {{token}}
 
 ### Not a UUID (400 INVALID_PARAMETER)
 GET {{base}}/not-a-uuid
+Authorization: Bearer {{token}}
 
 ### Body is not JSON (400 INVALID_BODY)
 POST {{base}}/create
 Content-Type: application/json
+Authorization: Bearer {{token}}
 
 this is not json
