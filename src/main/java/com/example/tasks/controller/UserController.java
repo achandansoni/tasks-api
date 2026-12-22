@@ -6,9 +6,10 @@ import com.example.tasks.service.UserService;
 import jakarta.validation.Valid;
 
 import java.util.List;
-import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -21,19 +22,21 @@ public class UserController {
     public UserController(UserService service) {
         this.service = service;
     }
-
+    
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
+    // Todo: add super admin role
     @GetMapping
     public List<User> all() {
         return service.findAll();
     }
 
-    @GetMapping("/{id}")
-    public User one(@PathVariable UUID id) {
-        return service.findById(id);
+    @GetMapping("/me")
+    public User one(Authentication authentication) {
+        return service.findByEmail(authentication.getName());
     }
 
-    @PutMapping("/{id}")
-    public User update(@PathVariable UUID id, @Valid @RequestBody UserRequest req) {
-        return service.update(id, req);
+    @PutMapping("/me")
+    public User update(@Valid @RequestBody UserRequest req, Authentication authentication) {
+        return service.update(req, authentication.getName());
     }
 }

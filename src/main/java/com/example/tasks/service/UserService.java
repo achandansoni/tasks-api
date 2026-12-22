@@ -15,7 +15,6 @@ import com.example.tasks.repository.UserJpaRepository;
 
 import java.util.List;
 import java.util.Locale;
-import java.util.UUID;
 
 @Service
 public class UserService {
@@ -40,8 +39,8 @@ public class UserService {
     } // all users, sorted by name
 
     @Transactional(readOnly = true)
-    public User findById(UUID id) {
-        return toDto(repository.findById(id).orElseThrow(() -> new UserNotFoundException(id, null)));
+    public User findByEmail(String email) {
+        return toDto(repository.findByEmail(email).orElseThrow(() -> new UserNotFoundException(null, email)));
     } // or throw "not found"
 
     @Transactional
@@ -60,8 +59,9 @@ public class UserService {
     } // save, or throw "duplicate email"
 
     @Transactional
-    public User update(UUID id, UserRequest req) {
-        UserEntity user = repository.findById(id).orElseThrow(() -> new UserNotFoundException(id, req.email()));
+    public User update(UserRequest req, String userEmail) {
+        UserEntity user = repository.findByEmail(userEmail)
+                .orElseThrow(() -> new UserNotFoundException(null, userEmail));
         String email = req.email().trim().toLowerCase(Locale.ROOT);
         user.setName(req.name().trim());
         user.setEmail(email);
