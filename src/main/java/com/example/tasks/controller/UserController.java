@@ -9,7 +9,6 @@ import java.util.List;
 import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -31,12 +30,6 @@ public class UserController {
     @GetMapping("/{id}")
     public User one(@PathVariable UUID id) {
         return service.findById(id);
-    }
-
-    @PostMapping("/create")
-    @ResponseStatus(HttpStatus.CREATED)
-    public User create(@Valid @RequestBody UserRequest req) {
-        return service.create(req);
     }
 
     @PutMapping("/{id}")

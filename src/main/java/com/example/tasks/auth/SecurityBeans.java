@@ -79,13 +79,25 @@ public class SecurityBeans {
 
     // Chain 3: everything else (login, register, Swagger, the other controllers for now).
     // It has no securityMatcher, so it matches ANY request and must stay LAST.
-    @Bean
+
+        @Bean
     @Order(3)
+    SecurityFilterChain publicAllowEndpointChain(HttpSecurity http) throws Exception {
+        http.securityMatcher("/api/auth/**", "/api/health")
+
+                .csrf(csrf -> csrf.disable())
+                // Temporary: open until the JWT (step 5) and Okta (step 6) chains protect the rest
+                .authorizeHttpRequests(auth -> auth.anyRequest().permitAll());
+        return http.build();
+    }
+
+    @Bean
+    @Order(4)
     SecurityFilterChain defaultChain(HttpSecurity http) throws Exception {
         http
                 .csrf(csrf -> csrf.disable())
                 // Temporary: open until the JWT (step 5) and Okta (step 6) chains protect the rest
-                .authorizeHttpRequests(auth -> auth.anyRequest().permitAll());
+                .authorizeHttpRequests(auth -> auth.anyRequest().denyAll());
         return http.build();
     }
 }
