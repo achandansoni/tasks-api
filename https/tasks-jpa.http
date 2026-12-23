@@ -3,7 +3,7 @@
 # 2. Tokens expire after 15 minutes. When you get a 401, get a new one and replace it here.
 # Do not commit a real token: it works like a password until it expires.
 
-@token = eyJraWQiOiJFcHdxbUZKcTR0Uk9oTDl3V0wzSndhaXk5SVUyQTdNdFFxT1BDUDJMdUNjIiwidHlwIjoiSldUIiwiYWxnIjoiSFMyNTYifQ.eyJpc3MiOiJodHRwOi8vbG9jYWxob3N0OjgwODAiLCJzdWIiOiJ1c2VyQGV4YW1wbGUuY29tIiwiZXhwIjoxNzk3ODQyMTQ1LCJpYXQiOjE3OTc4NDEyNDV9.6VeGEGBODaf4AGZClbfCPBMB5JPwBMdnuXMy579kges
+@token = eyJraWQiOiJFcHdxbUZKcTR0Uk9oTDl3V0wzSndhaXk5SVUyQTdNdFFxT1BDUDJMdUNjIiwidHlwIjoiSldUIiwiYWxnIjoiSFMyNTYifQ.eyJpc3MiOiJodHRwOi8vbG9jYWxob3N0OjgwODAiLCJzdWIiOiJzZXNzaW9uLXVzZXJAZXhhbXBsZS5jb20iLCJleHAiOjE3OTgwMzkwMTMsImlhdCI6MTc5ODAzODExMywicm9sZXMiOlsiU1VQRVJfQURNSU4iXX0.BWn43kDpDH7SZxyqZ41BcY5JAXTeMRWoDia0sk_7WhA
 @host = http://localhost:8080
 @base = {{host}}/api/jwt/jpa/tasks
 
@@ -17,6 +17,18 @@ Content-Type: application/json
   "email": "owner-{{$guid}}@example.com",
   "password": "correct-horse-9"
 }
+
+
+### 0b. Login via session (200). Look for  Set-Cookie: JSESSIONID=...  in the response.
+# REST Client keeps the cookie and sends it with the requests below.
+POST {{host}}/api/auth/jwt/login
+Content-Type: application/json
+
+{
+  "email": "session-user@example.com",
+  "password": "correct-horse-9"
+}
+
 
 ### 2. Create a task (201)
 # @name createTask

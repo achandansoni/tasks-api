@@ -3,6 +3,8 @@ package com.example.tasks.auth;
 import com.example.tasks.model.TokenResponse;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
+
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.oauth2.jwt.JwtClaimsSet;
@@ -25,13 +27,21 @@ public class JwtTokenService {
         this.lifetime = Duration.ofMinutes(expiryMinutes);
     }
 
-    // Signs a token for an already-authenticated user. The token is readable by anyone who holds it,
-    // so it only carries who the user is and when it expires. Never put secrets in it.
+    // Signs a token for an already-authenticated user. The token is readable by
+    // anyone who holds it,
+    // so it only carries who the user is and when it expires. Never put secrets in
+    // it.
     public TokenResponse issue(Authentication authentication) {
         Instant now = Instant.now();
+        List<String> roles = authentication.getAuthorities().stream()
+                .map(a -> a.getAuthority())
+                .filter(a -> a.startsWith("ROLE_"))
+                .map(a -> a.substring("ROLE_".length()))
+                .toList();
         JwtClaimsSet claims = JwtClaimsSet.builder()
                 .issuer(issuer)
                 .subject(authentication.getName()) // the email
+                .claim("roles", roles)
                 .issuedAt(now)
                 .expiresAt(now.plus(lifetime))
                 .build();

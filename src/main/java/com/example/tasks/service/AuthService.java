@@ -37,9 +37,11 @@ public class AuthService {
     public RegistrationResponse register(RegistrationRequest req) {
         String email = req.email().trim().toLowerCase(Locale.ROOT);
         var passwordHash = passwordEncoder.encode(req.password());
+        var newUser = new UserEntity(req.name().trim(), email, passwordHash);
+        newUser.getRoles().add("USER");
 
         try {
-            UserEntity createdUser = repository.saveAndFlush(new UserEntity(req.name().trim(), email, passwordHash));
+            UserEntity createdUser = repository.saveAndFlush(newUser);
             // saveAndFlush sends the INSERT now, so a duplicate fails inside this method
             return new RegistrationResponse(createdUser.getName(), createdUser.getEmail());
         } catch (DataIntegrityViolationException e) {
@@ -64,6 +66,5 @@ public class AuthService {
             throw new InvalidCredentialsException();
         }
     }
-    
 
 }

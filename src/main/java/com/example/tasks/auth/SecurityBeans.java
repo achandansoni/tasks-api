@@ -15,10 +15,12 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
+import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
 
 @Configuration
 @EnableWebSecurity
-@EnableMethodSecurity 
+@EnableMethodSecurity
 public class SecurityBeans {
 
     @Bean
@@ -75,7 +77,7 @@ public class SecurityBeans {
                 .authorizeHttpRequests(auth -> auth.anyRequest().authenticated())
                 // Reads "Authorization: Bearer <token>" and verifies it with our decoder
                 .oauth2ResourceServer(oauth -> oauth
-                        .jwt(jwt -> jwt.decoder(jwtDecoder))
+                        .jwt(jwt -> jwt.decoder(jwtDecoder).jwtAuthenticationConverter(jwtAuthConverter()))
                         // Missing, invalid or expired token: 401 with a JSON body
                         .authenticationEntryPoint(entryPoint)
                         .accessDeniedHandler(accessDeniedHandler))
@@ -85,11 +87,13 @@ public class SecurityBeans {
         return http.build();
     }
 
-    // Chain 3: public endpoints (login, register, token, health): no authentication.
+    // Chain 3: public endpoints (login, register, token, health): no
+    // authentication.
     @Bean
     @Order(3)
     SecurityFilterChain publicAllowEndpointChain(HttpSecurity http) throws Exception {
-        http.securityMatcher("/api/auth/**", "/api/health")
+        http.securityMatcher("/api/auth/**", "/api/health",
+                "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**")
 
                 .csrf(csrf -> csrf.disable())
                 .authorizeHttpRequests(auth -> auth.anyRequest().permitAll());
@@ -107,4 +111,12 @@ public class SecurityBeans {
         return http.build();
     }
 
+    private JwtAuthenticationConverter jwtAuthConverter() {
+        JwtGrantedAuthoritiesConverter authorities = new JwtGrantedAuthoritiesConverter();
+        authorities.setAuthoritiesClaimName("roles"); // read this claim, not "scope"
+        authorities.setAuthorityPrefix("ROLE_"); // USER -> ROLE_USER
+        JwtAuthenticationConverter converter = new JwtAuthenticationConverter();
+        converter.setJwtGrantedAuthoritiesConverter(authorities);
+        return converter;
+    }
 }

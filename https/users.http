@@ -1,22 +1,11 @@
-# Users. Path: /api/jwt/users (needs "Authorization: Bearer <token>" from POST /api/auth/token)
-# Send the requests from top to bottom: later ones use the id returned by the first.
+# Users. Path: /api/jwt/users (needs "Authorization: Bearer <token>")
+# Send 1 first: the token from its response is reused by every other request.
 
 @host = http://localhost:8080
-@token = eyJraWQiOiJFcHdxbUZKcTR0Uk9oTDl3V0wzSndhaXk5SVUyQTdNdFFxT1BDUDJMdUNjIiwidHlwIjoiSldUIiwiYWxnIjoiSFMyNTYifQ.eyJpc3MiOiJodHRwOi8vbG9jYWxob3N0OjgwODAiLCJzdWIiOiJzZXNzaW9uLXVzZXJAZXhhbXBsZS5jb20iLCJleHAiOjE3OTc5NDU2NDQsImlhdCI6MTc5Nzk0NDc0NH0.4M9-01awueYKoC3_aInqLMS87q5bpVZLB-UEJe6AvUs
 @base = {{host}}/api/jwt/users
 
-### 1. Create a user (201). The email is stored in lowercase, and no password comes back.
-# @name createUser
-POST {{base}}/create
-Content-Type: application/json
-
-{
-  "name": "Asha",
-  "email": "Asha-{{$guid}}@Example.com",
-  "password": "correct-horse-9"
-}
-
-### 0b. Login via session (200). Look for  Set-Cookie: JSESSIONID=...  in the response.
+### 1. Get a token (200). Log in as a normal user. The token carries "roles".
+# @name login
 # REST Client keeps the cookie and sends it with the requests below.
 POST {{host}}/api/auth/jwt/login
 Content-Type: application/json
@@ -26,68 +15,109 @@ Content-Type: application/json
   "password": "correct-horse-9"
 }
 
-### 2. List users (sorted by name)
-GET {{base}}
+@token = eyJraWQiOiJFcHdxbUZKcTR0Uk9oTDl3V0wzSndhaXk5SVUyQTdNdFFxT1BDUDJMdUNjIiwidHlwIjoiSldUIiwiYWxnIjoiSFMyNTYifQ.eyJpc3MiOiJodHRwOi8vbG9jYWxob3N0OjgwODAiLCJzdWIiOiJzZXNzaW9uLXVzZXJAZXhhbXBsZS5jb20iLCJleHAiOjE3OTgwMzkwMTMsImlhdCI6MTc5ODAzODExMywicm9sZXMiOlsiU1VQRVJfQURNSU4iXX0.BWn43kDpDH7SZxyqZ41BcY5JAXTeMRWoDia0sk_7WhA
+
+### 2. My profile (200)
+GET {{base}}/me
 Authorization: Bearer {{token}}
 
-### 3. Get the user created in step 1
-GET {{base}}/{{createUser.response.body.$.id}}
+### 2b. My roles (200)
+GET {{base}}/getRoles
 Authorization: Bearer {{token}}
 
-### 4. Update it. The password is required by the request record, but the update ignores it.
-PUT {{base}}/{{createUser.response.body.$.id}}
+### 3. Update my profile (200). The password is required by the request record, but the update ignores it.
+# Changing the email makes the current token stale, so keep the same email here.
+PUT {{base}}/me
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
-  "name": "Asha Updated",
-  "email": "asha-updated-{{$guid}}@example.com",
+  "name": "Session User Updated",
+  "email": "session-user@example.com",
   "password": "correct-horse-9"
+}
+
+### 4. List all users (SUPER_ADMIN only: 403 for a normal user)
+GET {{base}}
+Authorization: Bearer {{token}}
+
+### 5. Add roles to a user (SUPER_ADMIN only: 403 for a normal user)
+# email is the user's email. Allowed roles: USER, ADMIN, SUPER_ADMIN
+POST {{base}}/addRoles
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "email": "session-user@example.com",
+  "roles": ["ADMIN"]
+}
+
+### 5b. Send the same roles again (200, message says the user already has them)
+POST {{base}}/addRoles
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "email": "session-user@example.com",
+  "roles": ["ADMIN"]
 }
 
 
 #################### Error cases ####################
 
-### Duplicate email: send this twice, the second is 409 DUPLICATE_EMAIL
-POST {{base}}/create
-Content-Type: application/json
+### No token (401)
+GET {{base}}/me
 
-{
-  "name": "Duplicate",
-  "email": "duplicate@example.com",
-  "password": "correct-horse-9"
-}
+### Garbage token (401)
+GET {{base}}/me
+Authorization: Bearer not.a.token
 
-### Blank name and bad email (400 VALIDATION_FAILED)
-POST {{base}}/create
-Content-Type: application/json
-
-{
-  "name": "",
-  "email": "not-an-email",
-  "password": "correct-horse-9"
-}
-
-### Password too short (400 VALIDATION_FAILED)
-POST {{base}}/create
-Content-Type: application/json
-
-{
-  "name": "Short",
-  "email": "short-{{$guid}}@example.com",
-  "password": "abc"
-}
-
-### Unknown id (404 USER_NOT_FOUND)
-GET {{base}}/00000000-0000-0000-0000-000000000000
+### Normal user lists users (403)
+GET {{base}}
 Authorization: Bearer {{token}}
 
-### Not a UUID (400 INVALID_PARAMETER)
-GET {{base}}/not-a-uuid
+### Empty roles list (400 VALIDATION_FAILED)
+POST {{base}}/addRoles
+Content-Type: application/json
 Authorization: Bearer {{token}}
+
+{
+  "email": "session-user@example.com",
+  "roles": []
+}
+
+### Unknown role name (400 INVALID_BODY, not a 500)
+POST {{base}}/addRoles
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "email": "session-user@example.com",
+  "roles": ["NOT_A_ROLE"]
+}
+
+### Lower-case role name (400 INVALID_BODY: names are case-sensitive)
+POST {{base}}/addRoles
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "email": "session-user@example.com",
+  "roles": ["admin"]
+}
+
+### Unknown user (404 USER_NOT_FOUND)
+POST {{base}}/addRoles
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "email": "nobody@example.com",
+  "roles": ["USER"]
+}
 
 ### Body is not JSON (400 INVALID_BODY)
-POST {{base}}/create
+POST {{base}}/addRoles
 Content-Type: application/json
 Authorization: Bearer {{token}}
 

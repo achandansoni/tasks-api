@@ -2,6 +2,9 @@ package com.example.tasks.controller;
 
 import com.example.tasks.model.User;
 import com.example.tasks.model.UserRequest;
+import com.example.tasks.model.Auth.AddRoleRequest;
+import com.example.tasks.model.Auth.AddRoleResponse;
+import com.example.tasks.model.Auth.GetRoleResponse;
 import com.example.tasks.service.UserService;
 import jakarta.validation.Valid;
 
@@ -22,16 +25,26 @@ public class UserController {
     public UserController(UserService service) {
         this.service = service;
     }
-    
+
     @PreAuthorize("hasRole('SUPER_ADMIN')")
-    // Todo: add super admin role
     @GetMapping
     public List<User> all() {
         return service.findAll();
     }
 
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
+    @PostMapping("/addRoles")
+    public AddRoleResponse addRoles(@Valid @RequestBody AddRoleRequest req) {
+        return service.addRoles(req);
+    }
+
+    @GetMapping("/getRoles")
+    public GetRoleResponse one(Authentication authentication) {
+        return service.getRoles(authentication.getName());
+    }
+
     @GetMapping("/me")
-    public User one(Authentication authentication) {
+    public User getRoles(Authentication authentication) {
         return service.findByEmail(authentication.getName());
     }
 

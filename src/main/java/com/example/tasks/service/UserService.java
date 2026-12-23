@@ -1,8 +1,12 @@
 package com.example.tasks.service;
 
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+import java.util.stream.Collectors;
+
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Sort;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -11,20 +15,18 @@ import com.example.tasks.exception.DuplicateEmailException;
 import com.example.tasks.exception.UserNotFoundException;
 import com.example.tasks.model.User;
 import com.example.tasks.model.UserRequest;
+import com.example.tasks.model.Auth.AddRoleRequest;
+import com.example.tasks.model.Auth.AddRoleResponse;
+import com.example.tasks.model.Auth.GetRoleResponse;
 import com.example.tasks.repository.UserJpaRepository;
-
-import java.util.List;
-import java.util.Locale;
 
 @Service
 public class UserService {
 
     private final UserJpaRepository repository;
-    private final PasswordEncoder passwordEncoder;
 
-    public UserService(UserJpaRepository repository, PasswordEncoder passwordEncoder) {
+    public UserService(UserJpaRepository repository) {
         this.repository = repository;
-        this.passwordEncoder = passwordEncoder;
     }
 
     private static User toDto(UserEntity e) {
@@ -44,21 +46,6 @@ public class UserService {
     } // or throw "not found"
 
     @Transactional
-    public User create(UserRequest req) {
-        String email = req.email().trim().toLowerCase(Locale.ROOT);
-        var passwordHash = passwordEncoder.encode(req.password());
-
-        try {
-            UserEntity createdUser = repository.saveAndFlush(new UserEntity(req.name().trim(), email, passwordHash));
-            // saveAndFlush sends the INSERT now, so a duplicate fails inside this method
-            return toDto(createdUser);
-        } catch (DataIntegrityViolationException e) {
-            throw new DuplicateEmailException(email);
-        }
-
-    } // save, or throw "duplicate email"
-
-    @Transactional
     public User update(UserRequest req, String userEmail) {
         UserEntity user = repository.findByEmail(userEmail)
                 .orElseThrow(() -> new UserNotFoundException(null, userEmail));
@@ -71,5 +58,29 @@ public class UserService {
             throw new DuplicateEmailException(email);
         }
         return toDto(user);
+    }// change fields, or throw
+
+    @Transactional
+    public AddRoleResponse addRoles(AddRoleRequest req) {
+        var email = req.email();
+        UserEntity user = repository.findByEmail(email)
+                .orElseThrow(() -> new UserNotFoundException(null, email));
+
+        Set<String> requested = req.roles().stream().map((r) -> r.name()).collect(Collectors.toSet());
+        if (user.getRoles().containsAll(requested)) {
+            return new AddRoleResponse(true, "User Already has this Role");
+        }
+
+        user.getRoles().addAll(requested);
+        return new AddRoleResponse(false, "Successfully Added The Role");
+
+    }// change fields, or throw
+
+    public GetRoleResponse getRoles(String email) {
+        UserEntity user = repository.findByEmail(email)
+                .orElseThrow(() -> new UserNotFoundException(null, email));
+        var roles = user.getRoles();
+
+        return new GetRoleResponse(roles);
     }// change fields, or throw
 }
