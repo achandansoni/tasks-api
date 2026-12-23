@@ -18,21 +18,25 @@ public class DbUserDetailsService implements UserDetailsService {
         this.users = users;
     }
 
-    // Spring Security calls this with whatever the user typed as the username. Here, the email.
+    // Spring Security calls this with whatever the user typed as the username.
+    // Here, the email.
     @Override
     @Transactional(readOnly = true)
     public UserDetails loadUserByUsername(String email) {
         UserEntity user = users.findByEmail(email.trim().toLowerCase(Locale.ROOT))
-                // Users without a local password (e.g. a future Okta user) cannot log in this way
+                // Users without a local password (e.g. a future Okta user) cannot log in this
+                // way
                 .filter(u -> u.getPasswordHash() != null)
-                // Same message for "unknown email" and "wrong password", so callers can't tell them apart
+                // Same message for "unknown email" and "wrong password", so callers can't tell
+                // them apart
                 .orElseThrow(() -> new UsernameNotFoundException("Bad credentials"));
 
-        // Spring's User class has the same name as our model.User record, so it is written in full
+        // Spring's User class has the same name as our model.User record, so it is
+        // written in full
         return org.springframework.security.core.userdetails.User
                 .withUsername(user.getEmail())
                 .password(user.getPasswordHash())
-                .roles("USER")
+                .roles(user.getRoles().toArray(String[]::new))
                 .build();
     }
 }
